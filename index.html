@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>视频压缩</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Cpath d='M5 16h6.5M8.5 12.5 12 16l-3.5 3.5M27 16h-6.5M23.5 12.5 20 16l3.5 3.5' stroke='%233ecdf5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E"
+    />
+    <script>
+      // 默认深色。用户切换过的话，在首次绘制前就换好主题，避免刷新时先闪一下深色。
+      // 这里的键名要和 src/main.ts 里的 THEME_KEY 一致。
+      try {
+        var saved = localStorage.getItem('mp4-compress:theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch (error) {
+        // 隐私模式下读不了 localStorage，按默认深色走
+      }
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- 图标库：页面里用 <use href="#i-名字" /> 引用 -->
+    <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-mark" viewBox="0 0 24 24"><path d="M3 12h6.2M6.2 8.8 9.4 12l-3.2 3.2M21 12h-6.2M17.8 8.8 14.6 12l3.2 3.2"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 8.5 12 4l4.5 4.5M4.5 19.5h15"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.3c0 4.3-2.8 7.3-7 9.2-4.2-1.9-7-4.9-7-9.2V6z"/><path d="m9 11.8 2.2 2.2 3.8-4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.8A8.2 8.2 0 1 1 9.2 4a6.6 6.6 0 0 0 10.8 10.8z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M9 20.5h6M12 17v3.5"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5.5h3"/></symbol>
+      <symbol id="i-shrink" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="1.5 3"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M6 4v6.5M6 14.5V20M12 4v3M12 11v9M18 4v9.5M18 17.5V20"/><circle cx="6" cy="12.5" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="18" cy="15.5" r="2"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3V7M6.5 7l.8 11.6c.1 1 .9 1.9 2 1.9h5.4c1.1 0 1.9-.8 2-1.9L17.5 7M10 11v5.5M14 11v5.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+      <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3.5 5v5.5H9M4.3 14a8 8 0 1 0 1-6.8"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3.5 19h17z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3.5 9.5H8M3.5 14.5H8M16 9.5h4.5M16 14.5h4.5"/></symbol>
+      <symbol id="i-clapper" viewBox="0 0 24 24"><path d="M3.5 9.5h17V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18zM3.5 9.5 4.8 4l15.6 3.7-.9 1.8M9 5.2l-1.2 4.3M14.5 6.5l-1.2 4.3"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5L12 12.5 3.5 8zM4.5 12.2 12 16.2l7.5-4M4.5 16.2 12 20.2l7.5-4"/></symbol>
+    </svg>
+
+    <div class="backdrop" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark"><svg class="icon"><use href="#i-mark" /></svg></span>
+          <h1 class="brand-text"><strong>视频压缩</strong><small>LOCAL&nbsp;ENCODER</small></h1>
+        </div>
+        <div class="topbar-side">
+          <span class="privacy-chip"><svg class="icon"><use href="#i-shield" /></svg><span>本地处理 · 不上传</span></span>
+          <button id="theme-toggle" class="icon-button" type="button" aria-label="切换到浅色模式" title="切换深浅色">
+            <svg class="icon icon-sun"><use href="#i-sun" /></svg>
+            <svg class="icon icon-moon"><use href="#i-moon" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app">
+      <p id="browser-banner" class="banner" role="alert" hidden></p>
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-labelledby="drop-zone-title" aria-describedby="drop-zone-hint">
+        <input id="file-input" type="file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" multiple hidden />
+        <span class="drop-zone-scan" aria-hidden="true"></span>
+        <div class="drop-zone-body">
+          <span class="drop-zone-icon"><svg class="icon"><use href="#i-upload" /></svg></span>
+          <p id="drop-zone-title" class="drop-zone-title">把视频拖进来</p>
+          <p id="drop-zone-hint" class="drop-zone-hint">拖到页面任意位置，或点击选择文件，可以一次选多个</p>
+        </div>
+        <p class="drop-zone-foot">
+          <span class="format-chip">MP4</span>
+          <span class="format-chip">MOV</span>
+          <span class="format-chip">MKV</span>
+          <span class="format-chip">WebM</span>
+          <span class="drop-zone-note"><svg class="icon"><use href="#i-lock" /></svg>全程在本机浏览器里完成</span>
+        </p>
+      </section>
+
+      <section class="panel settings" aria-labelledby="settings-label">
+        <div class="panel-head">
+          <h2 class="panel-title" id="settings-label">压缩方式</h2>
+          <p class="panel-note">对还没开始压的文件生效</p>
+        </div>
+        <div class="preset-list" id="preset-list"></div>
+        <div class="custom-settings" id="custom-settings" hidden>
+          <label class="field">
+            <span class="field-label">分辨率</span>
+            <select id="custom-resolution" class="select"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">帧率</span>
+            <select id="custom-frame-rate" class="select"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">画质</span>
+            <select id="custom-quality" class="select"></select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel queue" aria-labelledby="queue-title">
+        <div class="queue-header">
+          <h2 id="queue-title" class="panel-title">待处理文件 <span id="queue-count" class="count-badge" hidden>0</span></h2>
+          <div class="queue-actions">
+            <button id="download-all-button" class="button" type="button" hidden><svg class="icon"><use href="#i-download" /></svg><span>全部下载</span></button>
+            <button id="clear-button" class="button" type="button" disabled><svg class="icon"><use href="#i-trash" /></svg><span>清空</span></button>
+            <button id="start-button" class="button button-primary" type="button" disabled>
+              <svg class="icon start-icon-idle"><use href="#i-play" /></svg>
+              <span class="start-spinner" aria-hidden="true"></span>
+              <span id="start-label">开始压缩</span>
+            </button>
+          </div>
+        </div>
+        <div class="queue-body">
+          <p id="queue-summary" class="queue-summary" role="status" hidden></p>
+          <p id="empty-state" class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true"><svg class="icon"><use href="#i-clapper" /></svg></span>
+            <span>还没有添加文件</span>
+            <span class="empty-state-hint">拖进来的视频会排在这里，压之前就能看到预计体积</span>
+          </p>
+          <ul id="file-list" class="file-list"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer"><span>WebCodecs 编码</span><span>Mediabunny 解封装</span><span>纯前端 · 没有服务器</span></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
